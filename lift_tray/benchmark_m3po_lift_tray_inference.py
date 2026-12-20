@@ -34,17 +34,32 @@ def _cfg_float(cfg, expr: str) -> float:
     return float(node)
 
 
+def _resolve_scale_expr(cfg, expr: str) -> float:
+    expr = expr.strip()
+    if expr.startswith("cfg."):
+        return _cfg_float(cfg, expr)
+    return float(expr)
+
+
 def _action_scale_from_train_main(cfg) -> float:
     text = Path(tm.__file__).read_text()
-    m = re.search(
-        r"action_scaler\s*=\s*ActionScaler\.from_dataset_stats\([\s\S]*?"
-        r'dataset\.meta\.stats\["action"\],\s*'
-        r"([^,\n]+)",
+    block_m = re.search(
+        r"action_scaler\s*=\s*ActionScaler\.from_dataset_stats\(([\s\S]*?)\)\s*",
         text,
     )
-    if not m:
-        raise RuntimeError("Could not parse action_scaler in train_m3po_lift_tray.py (~line 290)")
-    return _cfg_float(cfg, m.group(1))
+    if not block_m:
+        raise RuntimeError("Could not find ActionScaler.from_dataset_stats in train_m3po_lift_tray.py")
+    block = block_m.group(1)
+    kw_m = re.search(r"action_scale\s*=\s*([^,\n)]+)", block)
+    if kw_m:
+        return _resolve_scale_expr(cfg, kw_m.group(1))
+    pos_m = re.search(
+        r'dataset\.meta\.stats\["action"\],\s*([^,\n]+)',
+        block,
+    )
+    if pos_m:
+        return _resolve_scale_expr(cfg, pos_m.group(1))
+    raise RuntimeError(f"Could not parse action_scale from: {block[:200]!r}")
 
 
 def _env_name_for_cfg(cfg) -> str:
