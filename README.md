@@ -17,3 +17,14 @@ bash resfit-tz-inference-bench/lift_tray/run_benchmark.sh
 ```
 
 Prints `median_ms`, `p95_ms`, `max_ms` (TZ limit reference: 5 ms).
+
+## Bimanual tube (PPO, state policy)
+
+Requires `bimanual-tube-paper` (or `-rl`) with `pretrained/xy2_release_candidate/ppo.zip` and SB3 in the active venv.
+
+```bash
+source ~/dev/RL/Darweshi/bimanual-tube-paper/.venv/bin/activate   # if you use it
+cd ~/resfit-tz-inference-bench && git pull
+export TUBE_REPO="$HOME/dev/RL/Darweshi/bimanual-tube-paper"
+bash tube/run_benchmark.sh
+```
